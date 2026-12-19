@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparación entre temporadas por jugador</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --color-fg: #191919; --color-fg-muted: #666666; --color-bg: #faf9f7; --color-panel: #ffffff;
+  --color-border-line: #e3e1dc; --color-ok: #2e7d32; --color-warn: #c77700; --color-bad: #c62828;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 17px; --cds-font-size-title: 28px;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 28px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-pad-xl: 24px;
+  --cds-radius: 8px;
+  --cds-chart-muted: #9a9893; --cds-chart-grid: #ecebe7; --cds-chart-axis: #c9c7c1;
+  --cds-text-secondary: #666666; --cds-surface-popover: #ffffff; --cds-border: #dddbd5;
+  --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fg: #efefef; --color-fg-muted: #9c9c9c; --color-bg: #141414; --color-panel: #1f1f1f;
+    --color-border-line: #333333; --color-warn: #e0a030;
+    --cds-chart-muted: #777777; --cds-chart-grid: #2c2c2c; --cds-chart-axis: #4a4a4a;
+    --cds-text-secondary: #9c9c9c; --cds-surface-popover: #262626; --cds-border: #3a3a3a;
+    --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.5);
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+  }
+}
+html { background: var(--color-bg); }
+body { margin: 0; font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-bg); line-height: 1.45; }
+#dash-root { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+.tc-foot { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-top: var(--cds-gap-lg); }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+// Mini runtime: filtros, cálculos y dibujos sobre los datos embebidos.
+(function () {
+  const DATA = { jugadores: [{"Jugador": "Alejandro Daireaux", "Puesto": "Tercera Linea", "Parametro": "Esfuerzos explosivos", "n_2024": "12", "Promedio_2024": "164.58", "n_2025": "6", "Promedio_2025": "196.0", "n_2026": "3", "Promedio_2026": "161.67", "p_global": "0.2804", "q_ajustado": "0.4674", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Alejandro Daireaux", "Puesto": "Tercera Linea", "Parametro": "RHIE (bouts)", "n_2024": "12", "Promedio_2024": "8.33", "n_2025": "6", "Promedio_2025": "15.0", "n_2026": "3", "Promedio_2026": "10.0", "p_global": "0.0452", "q_ajustado": "0.1557", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Alejandro Daireaux", "Puesto": "Tercera Linea", "Parametro": "BiG (s)", "n_2024": "12", "Promedio_2024": "4.16", "n_2025": "6", "Promedio_2025": "5.09", "n_2026": "3", "Promedio_2026": "3.31", "p_global": "0.0623", "q_ajustado": "0.1557", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Alejandro Daireaux", "Puesto": "Tercera Linea", "Parametro": "HSR (m)", "n_2024": "12", "Promedio_2024": "241.97", "n_2025": "6", "Promedio_2025": "231.82", "n_2026": "3", "Promedio_2026": "182.53", "p_global": "0.6033", "q_ajustado": "0.7541", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Alejandro Daireaux", "Puesto": "Tercera Linea", "Parametro": "Contactos", "n_2024": "12", "Promedio_2024": "36.33", "n_2025": "6", "Promedio_2025": "32.83", "n_2026": "3", "Promedio_2026": "38.33", "p_global": "0.8882", "q_ajustado": "0.8882", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Andrea Panzarini", "Puesto": "Tercera Linea", "Parametro": "Esfuerzos explosivos", "n_2024": "20", "Promedio_2024": "150.8", "n_2025": "17", "Promedio_2025": "165.82", "n_2026": "20", "Promedio_2026": "169.45", "p_global": "0.0202", "q_ajustado": "0.0505", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Andrea Panzarini", "Puesto": "Tercera Linea", "Parametro": "RHIE (bouts)", "n_2024": "20", "Promedio_2024": "9.25", "n_2025": "17", "Promedio_2025": "12.06", "n_2026": "20", "Promedio_2026": "12.4", "p_global": "0.01", "q_ajustado": "0.0499", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Andrea Panzarini", "Puesto": "Tercera Linea", "Parametro": "BiG (s)", "n_2024": "20", "Promedio_2024": "4.03", "n_2025": "17", "Promedio_2025": "3.88", "n_2026": "20", "Promedio_2026": "3.91", "p_global": "0.5559", "q_ajustado": "0.5559", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Andrea Panzarini", "Puesto": "Tercera Linea", "Parametro": "HSR (m)", "n_2024": "20", "Promedio_2024": "330.36", "n_2025": "17", "Promedio_2025": "391.26", "n_2026": "20", "Promedio_2026": "378.76", "p_global": "0.1778", "q_ajustado": "0.2739", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Andrea Panzarini", "Puesto": "Tercera Linea", "Parametro": "Contactos", "n_2024": "20", "Promedio_2024": "32.95", "n_2025": "17", "Promedio_2025": "36.35", "n_2026": "20", "Promedio_2026": "36.3", "p_global": "0.2191", "q_ajustado": "0.2739", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Bautista Viero", "Puesto": "Segunda Linea", "Parametro": "Esfuerzos explosivos", "n_2024": "19", "Promedio_2024": "151.11", "n_2025": "11", "Promedio_2025": "161.91", "n_2026": "4", "Promedio_2026": "132.0", "p_global": "0.0999", "q_ajustado": "0.1056", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Bautista Viero", "Puesto": "Segunda Linea", "Parametro": "RHIE (bouts)", "n_2024": "19", "Promedio_2024": "4.95", "n_2025": "11", "Promedio_2025": "7.36", "n_2026": "4", "Promedio_2026": "4.5", "p_global": "0.0319", "q_ajustado": "0.0532", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Bautista Viero", "Puesto": "Segunda Linea", "Parametro": "BiG (s)", "n_2024": "19", "Promedio_2024": "3.75", "n_2025": "11", "Promedio_2025": "3.42", "n_2026": "4", "Promedio_2026": "4.18", "p_global": "0.0182", "q_ajustado": "0.0456", "Diferencia": "Sí", "Anios_distintos": "2025 vs 2026"}, {"Jugador": "Bautista Viero", "Puesto": "Segunda Linea", "Parametro": "HSR (m)", "n_2024": "19", "Promedio_2024": "152.9", "n_2025": "11", "Promedio_2025": "215.2", "n_2026": "4", "Promedio_2026": "120.68", "p_global": "0.0126", "q_ajustado": "0.0456", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025"}, {"Jugador": "Bautista Viero", "Puesto": "Segunda Linea", "Parametro": "Contactos", "n_2024": "19", "Promedio_2024": "36.11", "n_2025": "11", "Promedio_2025": "35.0", "n_2026": "4", "Promedio_2026": "29.0", "p_global": "0.1056", "q_ajustado": "0.1056", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Benjamin Chiappe", "Puesto": "Pilar", "Parametro": "Esfuerzos explosivos", "n_2024": "16", "Promedio_2024": "74.62", "n_2025": "20", "Promedio_2025": "85.6", "n_2026": "17", "Promedio_2026": "79.0", "p_global": "0.2955", "q_ajustado": "0.4925", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Benjamin Chiappe", "Puesto": "Pilar", "Parametro": "RHIE (bouts)", "n_2024": "16", "Promedio_2024": "1.38", "n_2025": "20", "Promedio_2025": "2.5", "n_2026": "17", "Promedio_2026": "2.35", "p_global": "0.029", "q_ajustado": "0.1448", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Benjamin Chiappe", "Puesto": "Pilar", "Parametro": "BiG (s)", "n_2024": "16", "Promedio_2024": "6.32", "n_2025": "19", "Promedio_2025": "6.12", "n_2026": "17", "Promedio_2026": "6.86", "p_global": "0.7494", "q_ajustado": "0.7494", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Benjamin Chiappe", "Puesto": "Pilar", "Parametro": "HSR (m)", "n_2024": "16", "Promedio_2024": "37.73", "n_2025": "20", "Promedio_2025": "47.91", "n_2026": "17", "Promedio_2026": "43.25", "p_global": "0.5272", "q_ajustado": "0.659", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Benjamin Chiappe", "Puesto": "Pilar", "Parametro": "Contactos", "n_2024": "16", "Promedio_2024": "21.44", "n_2025": "20", "Promedio_2025": "24.95", "n_2026": "17", "Promedio_2026": "22.35", "p_global": "0.2538", "q_ajustado": "0.4925", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Bernabe Lopez Fleming", "Puesto": "Wing", "Parametro": "Esfuerzos explosivos", "n_2024": "8", "Promedio_2024": "117.62", "n_2025": "15", "Promedio_2025": "131.73", "n_2026": "23", "Promedio_2026": "150.78", "p_global": "0.0171", "q_ajustado": "0.0427", "Diferencia": "Sí", "Anios_distintos": ""}, {"Jugador": "Bernabe Lopez Fleming", "Puesto": "Wing", "Parametro": "RHIE (bouts)", "n_2024": "8", "Promedio_2024": "17.5", "n_2025": "15", "Promedio_2025": "20.8", "n_2026": "23", "Promedio_2026": "22.96", "p_global": "0.0414", "q_ajustado": "0.0689", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Bernabe Lopez Fleming", "Puesto": "Wing", "Parametro": "BiG (s)", "n_2024": "8", "Promedio_2024": "3.23", "n_2025": "15", "Promedio_2025": "3.42", "n_2026": "23", "Promedio_2026": "3.42", "p_global": "0.6152", "q_ajustado": "0.6152", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Bernabe Lopez Fleming", "Puesto": "Wing", "Parametro": "HSR (m)", "n_2024": "8", "Promedio_2024": "662.09", "n_2025": "15", "Promedio_2025": "680.8", "n_2026": "23", "Promedio_2026": "765.54", "p_global": "0.4029", "q_ajustado": "0.5036", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Bernabe Lopez Fleming", "Puesto": "Wing", "Parametro": "Contactos", "n_2024": "8", "Promedio_2024": "13.38", "n_2025": "15", "Promedio_2025": "14.33", "n_2026": "23", "Promedio_2026": "20.39", "p_global": "0.0008", "q_ajustado": "0.0041", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026, 2025 vs 2026"}, {"Jugador": "Carlos Piran", "Puesto": "Centro", "Parametro": "Esfuerzos explosivos", "n_2024": "19", "Promedio_2024": "105.79", "n_2025": "23", "Promedio_2025": "105.83", "n_2026": "15", "Promedio_2026": "108.87", "p_global": "0.8428", "q_ajustado": "0.8428", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Carlos Piran", "Puesto": "Centro", "Parametro": "RHIE (bouts)", "n_2024": "19", "Promedio_2024": "14.37", "n_2025": "23", "Promedio_2025": "14.26", "n_2026": "15", "Promedio_2026": "13.73", "p_global": "0.8278", "q_ajustado": "0.8428", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Carlos Piran", "Puesto": "Centro", "Parametro": "BiG (s)", "n_2024": "19", "Promedio_2024": "4.55", "n_2025": "23", "Promedio_2025": "4.46", "n_2026": "15", "Promedio_2026": "4.6", "p_global": "0.7079", "q_ajustado": "0.8428", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Carlos Piran", "Puesto": "Centro", "Parametro": "HSR (m)", "n_2024": "19", "Promedio_2024": "506.12", "n_2025": "23", "Promedio_2025": "479.23", "n_2026": "15", "Promedio_2026": "444.35", "p_global": "0.3472", "q_ajustado": "0.8428", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Carlos Piran", "Puesto": "Centro", "Parametro": "Contactos", "n_2024": "19", "Promedio_2024": "18.68", "n_2025": "23", "Promedio_2025": "18.17", "n_2026": "15", "Promedio_2026": "20.6", "p_global": "0.4755", "q_ajustado": "0.8428", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Ciro Plorutti", "Puesto": "Tercera Linea", "Parametro": "Esfuerzos explosivos", "n_2024": "1", "Promedio_2024": "129.0", "n_2025": "17", "Promedio_2025": "161.65", "n_2026": "17", "Promedio_2026": "143.82", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Ciro Plorutti", "Puesto": "Tercera Linea", "Parametro": "RHIE (bouts)", "n_2024": "1", "Promedio_2024": "7.0", "n_2025": "17", "Promedio_2025": "7.65", "n_2026": "17", "Promedio_2026": "6.06", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Ciro Plorutti", "Puesto": "Tercera Linea", "Parametro": "BiG (s)", "n_2024": "1", "Promedio_2024": "3.56", "n_2025": "17", "Promedio_2025": "4.48", "n_2026": "17", "Promedio_2026": "4.75", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Ciro Plorutti", "Puesto": "Tercera Linea", "Parametro": "HSR (m)", "n_2024": "1", "Promedio_2024": "173.76", "n_2025": "17", "Promedio_2025": "194.9", "n_2026": "17", "Promedio_2026": "195.47", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Ciro Plorutti", "Puesto": "Tercera Linea", "Parametro": "Contactos", "n_2024": "1", "Promedio_2024": "29.0", "n_2025": "17", "Promedio_2025": "34.82", "n_2026": "17", "Promedio_2026": "38.65", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Felipe Sascaro", "Puesto": "Medio Scrum", "Parametro": "Esfuerzos explosivos", "n_2024": "14", "Promedio_2024": "189.57", "n_2025": "9", "Promedio_2025": "169.67", "n_2026": "5", "Promedio_2026": "186.8", "p_global": "0.1719", "q_ajustado": "0.2149", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Felipe Sascaro", "Puesto": "Medio Scrum", "Parametro": "RHIE (bouts)", "n_2024": "14", "Promedio_2024": "18.5", "n_2025": "9", "Promedio_2025": "14.89", "n_2026": "5", "Promedio_2026": "14.6", "p_global": "0.0033", "q_ajustado": "0.0165", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Felipe Sascaro", "Puesto": "Medio Scrum", "Parametro": "BiG (s)", "n_2024": "14", "Promedio_2024": "3.22", "n_2025": "9", "Promedio_2025": "3.38", "n_2026": "5", "Promedio_2026": "3.24", "p_global": "0.7288", "q_ajustado": "0.7288", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Felipe Sascaro", "Puesto": "Medio Scrum", "Parametro": "HSR (m)", "n_2024": "14", "Promedio_2024": "692.29", "n_2025": "9", "Promedio_2025": "588.7", "n_2026": "5", "Promedio_2026": "531.88", "p_global": "0.0084", "q_ajustado": "0.021", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026"}, {"Jugador": "Felipe Sascaro", "Puesto": "Medio Scrum", "Parametro": "Contactos", "n_2024": "14", "Promedio_2024": "18.43", "n_2025": "9", "Promedio_2025": "13.0", "n_2026": "5", "Promedio_2026": "16.0", "p_global": "0.079", "q_ajustado": "0.1317", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Francisco Calandra", "Puesto": "Pilar", "Parametro": "Esfuerzos explosivos", "n_2024": "1", "Promedio_2024": "92.0", "n_2025": "6", "Promedio_2025": "124.17", "n_2026": "18", "Promedio_2026": "89.11", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Calandra", "Puesto": "Pilar", "Parametro": "RHIE (bouts)", "n_2024": "1", "Promedio_2024": "2.0", "n_2025": "6", "Promedio_2025": "3.67", "n_2026": "18", "Promedio_2026": "2.72", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Calandra", "Puesto": "Pilar", "Parametro": "BiG (s)", "n_2024": "1", "Promedio_2024": "4.63", "n_2025": "6", "Promedio_2025": "4.79", "n_2026": "18", "Promedio_2026": "4.63", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Calandra", "Puesto": "Pilar", "Parametro": "HSR (m)", "n_2024": "1", "Promedio_2024": "100.2", "n_2025": "6", "Promedio_2025": "111.75", "n_2026": "18", "Promedio_2026": "86.38", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Calandra", "Puesto": "Pilar", "Parametro": "Contactos", "n_2024": "1", "Promedio_2024": "18.0", "n_2025": "6", "Promedio_2025": "31.5", "n_2026": "18", "Promedio_2026": "23.44", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Gonzalez Capdevilla", "Puesto": "Fullback", "Parametro": "Esfuerzos explosivos", "n_2024": "8", "Promedio_2024": "120.38", "n_2025": "1", "Promedio_2025": "107.0", "n_2026": "21", "Promedio_2026": "131.48", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Gonzalez Capdevilla", "Puesto": "Fullback", "Parametro": "RHIE (bouts)", "n_2024": "8", "Promedio_2024": "19.62", "n_2025": "1", "Promedio_2025": "18.0", "n_2026": "21", "Promedio_2026": "19.05", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Gonzalez Capdevilla", "Puesto": "Fullback", "Parametro": "BiG (s)", "n_2024": "8", "Promedio_2024": "4.66", "n_2025": "1", "Promedio_2025": "4.58", "n_2026": "21", "Promedio_2026": "3.3", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Gonzalez Capdevilla", "Puesto": "Fullback", "Parametro": "HSR (m)", "n_2024": "8", "Promedio_2024": "709.93", "n_2025": "1", "Promedio_2025": "334.4", "n_2026": "21", "Promedio_2026": "738.81", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Francisco Gonzalez Capdevilla", "Puesto": "Fullback", "Parametro": "Contactos", "n_2024": "8", "Promedio_2024": "14.75", "n_2025": "1", "Promedio_2025": "1.0", "n_2026": "21", "Promedio_2026": "15.81", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Franco Delger", "Puesto": "Tercera Linea", "Parametro": "Esfuerzos explosivos", "n_2024": "11", "Promedio_2024": "140.64", "n_2025": "7", "Promedio_2025": "138.14", "n_2026": "5", "Promedio_2026": "165.0", "p_global": "0.2378", "q_ajustado": "0.6168", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Franco Delger", "Puesto": "Tercera Linea", "Parametro": "RHIE (bouts)", "n_2024": "11", "Promedio_2024": "7.55", "n_2025": "7", "Promedio_2025": "8.14", "n_2026": "5", "Promedio_2026": "8.8", "p_global": "0.6213", "q_ajustado": "0.6213", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Franco Delger", "Puesto": "Tercera Linea", "Parametro": "BiG (s)", "n_2024": "11", "Promedio_2024": "4.48", "n_2025": "7", "Promedio_2025": "4.89", "n_2026": "5", "Promedio_2026": "4.74", "p_global": "0.2467", "q_ajustado": "0.6168", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Franco Delger", "Puesto": "Tercera Linea", "Parametro": "HSR (m)", "n_2024": "11", "Promedio_2024": "223.84", "n_2025": "7", "Promedio_2025": "190.0", "n_2026": "5", "Promedio_2026": "231.71", "p_global": "0.5629", "q_ajustado": "0.6213", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Franco Delger", "Puesto": "Tercera Linea", "Parametro": "Contactos", "n_2024": "11", "Promedio_2024": "32.18", "n_2025": "7", "Promedio_2025": "29.71", "n_2026": "5", "Promedio_2026": "39.2", "p_global": "0.4483", "q_ajustado": "0.6213", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Ignacio Bottazzini", "Puesto": "Hooker", "Parametro": "Esfuerzos explosivos", "n_2024": "11", "Promedio_2024": "123.64", "n_2025": "15", "Promedio_2025": "113.8", "n_2026": "11", "Promedio_2026": "123.18", "p_global": "0.7075", "q_ajustado": "0.8699", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Ignacio Bottazzini", "Puesto": "Hooker", "Parametro": "RHIE (bouts)", "n_2024": "11", "Promedio_2024": "5.27", "n_2025": "15", "Promedio_2025": "6.33", "n_2026": "11", "Promedio_2026": "5.09", "p_global": "0.3822", "q_ajustado": "0.8699", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Ignacio Bottazzini", "Puesto": "Hooker", "Parametro": "BiG (s)", "n_2024": "11", "Promedio_2024": "4.84", "n_2025": "15", "Promedio_2025": "4.57", "n_2026": "11", "Promedio_2026": "4.99", "p_global": "0.6504", "q_ajustado": "0.8699", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Ignacio Bottazzini", "Puesto": "Hooker", "Parametro": "HSR (m)", "n_2024": "11", "Promedio_2024": "208.18", "n_2025": "15", "Promedio_2025": "218.57", "n_2026": "11", "Promedio_2026": "155.73", "p_global": "0.0164", "q_ajustado": "0.082", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Ignacio Bottazzini", "Puesto": "Hooker", "Parametro": "Contactos", "n_2024": "11", "Promedio_2024": "32.27", "n_2025": "15", "Promedio_2025": "30.0", "n_2026": "11", "Promedio_2026": "30.0", "p_global": "0.8699", "q_ajustado": "0.8699", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Jacinto Campbell", "Puesto": "Wing", "Parametro": "Esfuerzos explosivos", "n_2024": "8", "Promedio_2024": "96.75", "n_2025": "17", "Promedio_2025": "127.24", "n_2026": "4", "Promedio_2026": "127.25", "p_global": "0.0078", "q_ajustado": "0.0195", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Jacinto Campbell", "Puesto": "Wing", "Parametro": "RHIE (bouts)", "n_2024": "8", "Promedio_2024": "13.62", "n_2025": "17", "Promedio_2025": "16.94", "n_2026": "4", "Promedio_2026": "19.75", "p_global": "0.0247", "q_ajustado": "0.0406", "Diferencia": "Sí", "Anios_distintos": ""}, {"Jugador": "Jacinto Campbell", "Puesto": "Wing", "Parametro": "BiG (s)", "n_2024": "8", "Promedio_2024": "3.71", "n_2025": "17", "Promedio_2025": "3.65", "n_2026": "4", "Promedio_2026": "3.52", "p_global": "0.9649", "q_ajustado": "0.9649", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Jacinto Campbell", "Puesto": "Wing", "Parametro": "HSR (m)", "n_2024": "8", "Promedio_2024": "527.2", "n_2025": "17", "Promedio_2025": "525.74", "n_2026": "4", "Promedio_2026": "682.56", "p_global": "0.0325", "q_ajustado": "0.0406", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026, 2025 vs 2026"}, {"Jugador": "Jacinto Campbell", "Puesto": "Wing", "Parametro": "Contactos", "n_2024": "8", "Promedio_2024": "11.75", "n_2025": "17", "Promedio_2025": "16.65", "n_2026": "4", "Promedio_2026": "20.5", "p_global": "0.0038", "q_ajustado": "0.019", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Lucas Rocha", "Puesto": "Hooker", "Parametro": "Esfuerzos explosivos", "n_2024": "7", "Promedio_2024": "87.0", "n_2025": "5", "Promedio_2025": "96.4", "n_2026": "6", "Promedio_2026": "59.67", "p_global": "0.0122", "q_ajustado": "0.0153", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026"}, {"Jugador": "Lucas Rocha", "Puesto": "Hooker", "Parametro": "RHIE (bouts)", "n_2024": "7", "Promedio_2024": "2.71", "n_2025": "5", "Promedio_2025": "3.0", "n_2026": "6", "Promedio_2026": "0.17", "p_global": "0.0023", "q_ajustado": "0.0116", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026, 2025 vs 2026"}, {"Jugador": "Lucas Rocha", "Puesto": "Hooker", "Parametro": "BiG (s)", "n_2024": "7", "Promedio_2024": "4.1", "n_2025": "5", "Promedio_2025": "6.78", "n_2026": "6", "Promedio_2026": "6.51", "p_global": "0.005", "q_ajustado": "0.0124", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Lucas Rocha", "Puesto": "Hooker", "Parametro": "HSR (m)", "n_2024": "7", "Promedio_2024": "63.81", "n_2025": "5", "Promedio_2025": "48.42", "n_2026": "6", "Promedio_2026": "12.22", "p_global": "0.0077", "q_ajustado": "0.0128", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026"}, {"Jugador": "Lucas Rocha", "Puesto": "Hooker", "Parametro": "Contactos", "n_2024": "7", "Promedio_2024": "23.14", "n_2025": "5", "Promedio_2025": "26.0", "n_2026": "6", "Promedio_2026": "20.33", "p_global": "0.3066", "q_ajustado": "0.3066", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Lucas Sommer", "Puesto": "Segunda Linea", "Parametro": "Esfuerzos explosivos", "n_2024": "2", "Promedio_2024": "111.0", "n_2025": "8", "Promedio_2025": "127.62", "n_2026": "6", "Promedio_2026": "119.5", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Lucas Sommer", "Puesto": "Segunda Linea", "Parametro": "RHIE (bouts)", "n_2024": "2", "Promedio_2024": "2.0", "n_2025": "8", "Promedio_2025": "3.62", "n_2026": "6", "Promedio_2026": "3.83", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Lucas Sommer", "Puesto": "Segunda Linea", "Parametro": "BiG (s)", "n_2024": "2", "Promedio_2024": "5.55", "n_2025": "8", "Promedio_2025": "4.72", "n_2026": "6", "Promedio_2026": "4.55", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Lucas Sommer", "Puesto": "Segunda Linea", "Parametro": "HSR (m)", "n_2024": "2", "Promedio_2024": "119.76", "n_2025": "8", "Promedio_2025": "154.92", "n_2026": "6", "Promedio_2026": "144.88", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Lucas Sommer", "Puesto": "Segunda Linea", "Parametro": "Contactos", "n_2024": "2", "Promedio_2024": "29.0", "n_2025": "8", "Promedio_2025": "29.25", "n_2026": "6", "Promedio_2026": "29.17", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Marcos Piccinini", "Puesto": "Pilar", "Parametro": "Esfuerzos explosivos", "n_2024": "19", "Promedio_2024": "107.47", "n_2025": "15", "Promedio_2025": "119.13", "n_2026": "6", "Promedio_2026": "114.5", "p_global": "0.2473", "q_ajustado": "0.4121", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Marcos Piccinini", "Puesto": "Pilar", "Parametro": "RHIE (bouts)", "n_2024": "19", "Promedio_2024": "1.74", "n_2025": "15", "Promedio_2025": "2.13", "n_2026": "6", "Promedio_2026": "2.5", "p_global": "0.395", "q_ajustado": "0.4937", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Marcos Piccinini", "Puesto": "Pilar", "Parametro": "BiG (s)", "n_2024": "19", "Promedio_2024": "5.8", "n_2025": "15", "Promedio_2025": "5.62", "n_2026": "6", "Promedio_2026": "6.91", "p_global": "0.0461", "q_ajustado": "0.2303", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Marcos Piccinini", "Puesto": "Pilar", "Parametro": "HSR (m)", "n_2024": "19", "Promedio_2024": "60.24", "n_2025": "15", "Promedio_2025": "57.78", "n_2026": "6", "Promedio_2026": "63.23", "p_global": "0.8852", "q_ajustado": "0.8852", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Marcos Piccinini", "Puesto": "Pilar", "Parametro": "Contactos", "n_2024": "19", "Promedio_2024": "30.0", "n_2025": "15", "Promedio_2025": "33.33", "n_2026": "6", "Promedio_2026": "30.17", "p_global": "0.1579", "q_ajustado": "0.3948", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Mateo Albanese", "Puesto": "Medio Scrum", "Parametro": "Esfuerzos explosivos", "n_2024": "6", "Promedio_2024": "168.83", "n_2025": "15", "Promedio_2025": "209.73", "n_2026": "19", "Promedio_2026": "203.32", "p_global": "0.0045", "q_ajustado": "0.0223", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Mateo Albanese", "Puesto": "Medio Scrum", "Parametro": "RHIE (bouts)", "n_2024": "6", "Promedio_2024": "15.5", "n_2025": "15", "Promedio_2025": "18.67", "n_2026": "19", "Promedio_2026": "16.11", "p_global": "0.0314", "q_ajustado": "0.0524", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Mateo Albanese", "Puesto": "Medio Scrum", "Parametro": "BiG (s)", "n_2024": "6", "Promedio_2024": "4.24", "n_2025": "15", "Promedio_2025": "3.56", "n_2026": "19", "Promedio_2026": "3.44", "p_global": "0.0822", "q_ajustado": "0.1027", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Mateo Albanese", "Puesto": "Medio Scrum", "Parametro": "HSR (m)", "n_2024": "6", "Promedio_2024": "566.1", "n_2025": "15", "Promedio_2025": "620.79", "n_2026": "19", "Promedio_2026": "537.05", "p_global": "0.2309", "q_ajustado": "0.2309", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Mateo Albanese", "Puesto": "Medio Scrum", "Parametro": "Contactos", "n_2024": "6", "Promedio_2024": "17.5", "n_2025": "15", "Promedio_2025": "24.2", "n_2026": "19", "Promedio_2026": "25.37", "p_global": "0.0201", "q_ajustado": "0.0503", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Nicanor Acosta", "Puesto": "Wing", "Parametro": "Esfuerzos explosivos", "n_2024": "22", "Promedio_2024": "117.36", "n_2025": "19", "Promedio_2025": "147.21", "n_2026": "23", "Promedio_2026": "151.87", "p_global": "0.0", "q_ajustado": "0.0001", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Nicanor Acosta", "Puesto": "Wing", "Parametro": "RHIE (bouts)", "n_2024": "22", "Promedio_2024": "16.0", "n_2025": "19", "Promedio_2025": "19.26", "n_2026": "23", "Promedio_2026": "17.22", "p_global": "0.0263", "q_ajustado": "0.0329", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025"}, {"Jugador": "Nicanor Acosta", "Puesto": "Wing", "Parametro": "BiG (s)", "n_2024": "22", "Promedio_2024": "3.4", "n_2025": "19", "Promedio_2025": "3.46", "n_2026": "23", "Promedio_2026": "3.25", "p_global": "0.4375", "q_ajustado": "0.4375", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Nicanor Acosta", "Puesto": "Wing", "Parametro": "HSR (m)", "n_2024": "22", "Promedio_2024": "620.27", "n_2025": "19", "Promedio_2025": "597.62", "n_2026": "23", "Promedio_2026": "505.26", "p_global": "0.0074", "q_ajustado": "0.0123", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026, 2025 vs 2026"}, {"Jugador": "Nicanor Acosta", "Puesto": "Wing", "Parametro": "Contactos", "n_2024": "22", "Promedio_2024": "15.0", "n_2025": "19", "Promedio_2025": "19.95", "n_2026": "23", "Promedio_2026": "21.13", "p_global": "0.0003", "q_ajustado": "0.0008", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2025, 2024 vs 2026"}, {"Jugador": "Santiago Pavlovsky", "Puesto": "Apertura", "Parametro": "Esfuerzos explosivos", "n_2024": "23", "Promedio_2024": "98.57", "n_2025": "18", "Promedio_2025": "100.61", "n_2026": "8", "Promedio_2026": "103.75", "p_global": "0.7815", "q_ajustado": "0.7815", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santiago Pavlovsky", "Puesto": "Apertura", "Parametro": "RHIE (bouts)", "n_2024": "23", "Promedio_2024": "10.09", "n_2025": "18", "Promedio_2025": "11.33", "n_2026": "8", "Promedio_2026": "10.38", "p_global": "0.6174", "q_ajustado": "0.7815", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santiago Pavlovsky", "Puesto": "Apertura", "Parametro": "BiG (s)", "n_2024": "23", "Promedio_2024": "3.28", "n_2025": "18", "Promedio_2025": "3.79", "n_2026": "8", "Promedio_2026": "3.35", "p_global": "0.1405", "q_ajustado": "0.3513", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santiago Pavlovsky", "Puesto": "Apertura", "Parametro": "HSR (m)", "n_2024": "23", "Promedio_2024": "324.4", "n_2025": "18", "Promedio_2025": "321.01", "n_2026": "8", "Promedio_2026": "278.06", "p_global": "0.6981", "q_ajustado": "0.7815", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santiago Pavlovsky", "Puesto": "Apertura", "Parametro": "Contactos", "n_2024": "23", "Promedio_2024": "11.22", "n_2025": "18", "Promedio_2025": "12.44", "n_2026": "8", "Promedio_2026": "14.88", "p_global": "0.1387", "q_ajustado": "0.3513", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santos Rubio", "Puesto": "Centro", "Parametro": "Esfuerzos explosivos", "n_2024": "21", "Promedio_2024": "105.29", "n_2025": "10", "Promedio_2025": "114.4", "n_2026": "4", "Promedio_2026": "117.25", "p_global": "0.4281", "q_ajustado": "0.5723", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santos Rubio", "Puesto": "Centro", "Parametro": "RHIE (bouts)", "n_2024": "21", "Promedio_2024": "11.57", "n_2025": "10", "Promedio_2025": "11.5", "n_2026": "4", "Promedio_2026": "12.0", "p_global": "0.8975", "q_ajustado": "0.8975", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santos Rubio", "Puesto": "Centro", "Parametro": "BiG (s)", "n_2024": "21", "Promedio_2024": "4.85", "n_2025": "10", "Promedio_2025": "4.92", "n_2026": "4", "Promedio_2026": "3.69", "p_global": "0.0383", "q_ajustado": "0.1913", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santos Rubio", "Puesto": "Centro", "Parametro": "HSR (m)", "n_2024": "21", "Promedio_2024": "432.67", "n_2025": "10", "Promedio_2025": "391.9", "n_2026": "4", "Promedio_2026": "397.07", "p_global": "0.4578", "q_ajustado": "0.5723", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Santos Rubio", "Puesto": "Centro", "Parametro": "Contactos", "n_2024": "21", "Promedio_2024": "20.62", "n_2025": "10", "Promedio_2025": "24.1", "n_2026": "4", "Promedio_2026": "25.25", "p_global": "0.1891", "q_ajustado": "0.4728", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Timoteo Silva", "Puesto": "Fullback", "Parametro": "Esfuerzos explosivos", "n_2024": "2", "Promedio_2024": "91.0", "n_2025": "16", "Promedio_2025": "126.75", "n_2026": "14", "Promedio_2026": "132.86", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Timoteo Silva", "Puesto": "Fullback", "Parametro": "RHIE (bouts)", "n_2024": "2", "Promedio_2024": "12.5", "n_2025": "16", "Promedio_2025": "20.0", "n_2026": "14", "Promedio_2026": "20.86", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Timoteo Silva", "Puesto": "Fullback", "Parametro": "BiG (s)", "n_2024": "2", "Promedio_2024": "3.43", "n_2025": "16", "Promedio_2025": "3.51", "n_2026": "14", "Promedio_2026": "3.22", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Timoteo Silva", "Puesto": "Fullback", "Parametro": "HSR (m)", "n_2024": "2", "Promedio_2024": "575.58", "n_2025": "16", "Promedio_2025": "683.05", "n_2026": "14", "Promedio_2026": "687.25", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Timoteo Silva", "Puesto": "Fullback", "Parametro": "Contactos", "n_2024": "2", "Promedio_2024": "9.0", "n_2025": "16", "Promedio_2025": "14.06", "n_2026": "14", "Promedio_2026": "16.36", "p_global": "", "q_ajustado": "", "Diferencia": "No evaluable", "Anios_distintos": ""}, {"Jugador": "Tomas Meyrelles", "Puesto": "Tercera Linea", "Parametro": "Esfuerzos explosivos", "n_2024": "9", "Promedio_2024": "135.78", "n_2025": "14", "Promedio_2025": "152.79", "n_2026": "12", "Promedio_2026": "167.17", "p_global": "0.1581", "q_ajustado": "0.1976", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Tomas Meyrelles", "Puesto": "Tercera Linea", "Parametro": "RHIE (bouts)", "n_2024": "9", "Promedio_2024": "6.56", "n_2025": "14", "Promedio_2025": "8.21", "n_2026": "12", "Promedio_2026": "11.83", "p_global": "0.0014", "q_ajustado": "0.0069", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026, 2025 vs 2026"}, {"Jugador": "Tomas Meyrelles", "Puesto": "Tercera Linea", "Parametro": "BiG (s)", "n_2024": "9", "Promedio_2024": "5.24", "n_2025": "14", "Promedio_2025": "5.11", "n_2026": "12", "Promedio_2026": "4.48", "p_global": "0.0679", "q_ajustado": "0.1132", "Diferencia": "No", "Anios_distintos": ""}, {"Jugador": "Tomas Meyrelles", "Puesto": "Tercera Linea", "Parametro": "HSR (m)", "n_2024": "9", "Promedio_2024": "197.28", "n_2025": "14", "Promedio_2025": "242.58", "n_2026": "12", "Promedio_2026": "319.75", "p_global": "0.0113", "q_ajustado": "0.0283", "Diferencia": "Sí", "Anios_distintos": "2024 vs 2026"}, {"Jugador": "Tomas Meyrelles", "Puesto": "Tercera Linea", "Parametro": "Contactos", "n_2024": "9", "Promedio_2024": "29.0", "n_2025": "14", "Promedio_2025": "32.86", "n_2026": "12", "Promedio_2026": "30.0", "p_global": "0.2603", "q_ajustado": "0.2603", "Diferencia": "No", "Anios_distintos": ""}] };
+  let params = {"temporadas": ["2024", "2025", "2026"], "puestos": ["Pilar", "Hooker", "Segunda Linea", "Tercera Linea", "Medio Scrum", "Apertura", "Centro", "Wing", "Fullback"], "param": "Esfuerzos explosivos", "solosig": false};
+  const calcs = {}, draws = {}, listeners = [];
+  const cache = {};
+  function run() {
+    Object.keys(cache).forEach((k) => delete cache[k]);
+    listeners.forEach((f) => f());
+    Object.entries(draws).forEach(([n, f]) => document.querySelectorAll('[data-draw="' + n + '"]').forEach((el) => { try { f(el); } catch (e) { console.error(n, e); } }));
+  }
+  let pending = false;
+  function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; run(); }); }
+  window.dash = {
+    colors: ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'],
+    params: () => params,
+    setParams: (o) => { params = Object.assign({}, params, o); schedule(); },
+    calc: (id, o) => { calcs[id] = o; },
+    data: (id) => {
+      if (DATA[id]) return { status: 'ok', data: DATA[id] };
+      if (calcs[id]) {
+        if (!cache[id]) cache[id] = calcs[id].fn(...calcs[id].inputs.map((i) => DATA[i] || window.dash.data(i).data));
+        return { status: 'ok', data: cache[id] };
+      }
+      return { status: 'missing', data: [] };
+    },
+    onData: (f) => listeners.push(f),
+    draw: (n, f) => { draws[n] = f; },
+  };
+  window.addEventListener('DOMContentLoaded', run);
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; schedule(); } });
+})();
+</script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+.tc { --tc-row: 34px; }
+.tc-head { margin-bottom: var(--cds-gap-lg); }
+.tc-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.tc-lead { font-size: var(--cds-font-size-heading); margin: 0 0 var(--cds-gap-xs); max-width: 60em; }
+.tc-lead b { font-variant-numeric: tabular-nums; }
+.tc-sub { color: var(--color-fg-muted); margin: 0; font-size: var(--cds-font-size-body); }
+.tc-filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md) var(--cds-gap-xl); align-items: flex-start; padding: var(--cds-pad-md) var(--cds-pad-lg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); margin-bottom: var(--cds-gap-lg); }
+.tc-fgroup { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); align-items: center; }
+.tc-flabel { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); margin-right: var(--cds-gap-xs); text-transform: uppercase; letter-spacing: .04em; }
+.tc-chip { font: inherit; font-size: var(--cds-font-size-caption); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--color-border-line); background: transparent; color: var(--color-fg); cursor: pointer; line-height: 1.4; }
+.tc-chip[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+.tc-chip:focus-visible, .tc-mini:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.tc-chip.tc-all { border-style: dashed; color: var(--color-fg-muted); }
+.tc-sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 1.5px var(--color-panel); }
+.tc-toggle { display: inline-flex; gap: 6px; align-items: center; font-size: var(--cds-font-size-caption); cursor: pointer; }
+.tc-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.tc-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-md); }
+.tc-minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-lg); }
+.tc-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.tc-mini { cursor: pointer; position: relative; padding: var(--cds-pad-md); }
+.tc-mini.tc-on { border-color: var(--color-fg); box-shadow: inset 0 0 0 1px var(--color-fg); }
+.tc-mini h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.tc-mini-desc { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 2px 0 var(--cds-gap-xs); min-height: 2.6em; }
+.tc-badge { font-size: var(--cds-font-size-caption); margin: 0; color: var(--color-fg-muted); }
+.tc-badge b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.tc-badge.tc-hot b { color: var(--color-warn); }
+.tc-minichart { position: relative; min-height: 130px; }
+.tc-detail { position: relative; margin-bottom: var(--cds-gap-lg); }
+.tc-dhead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--cds-gap-sm); align-items: baseline; }
+.tc-params { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs); margin: var(--cds-gap-sm) 0 var(--cds-gap-md); }
+.tc-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); align-items: center; }
+.tc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tc-star { color: var(--color-warn); font-weight: 700; }
+.tc-plot { position: relative; min-height: 300px; }
+.tc svg text { font-family: var(--font-anthropic-sans); }
+.tc .tc-axis text, .tc .tc-tick { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.tc .tc-axis path, .tc .tc-axis line { stroke: var(--cds-chart-axis); }
+.tc .tc-grid line { stroke: var(--cds-chart-grid); }
+.tc .tc-grid path { display: none; }
+.tc-name { fill: var(--color-fg); font-size: var(--cds-font-size-caption); }
+.tc-name.tc-sig { font-weight: 700; }
+.tc-pos { fill: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.tc-res { font-size: var(--cds-font-size-caption); fill: var(--color-fg-muted); }
+.tc-res.tc-sig { fill: var(--color-fg); font-weight: 700; }
+.tc-val { fill: var(--color-fg); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.tc-empty { color: var(--color-fg-muted); padding: var(--cds-pad-lg) 0; margin: 0; }
+.tc-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); white-space: nowrap; }
+.tc-tip-h { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.tc-tablewrap { overflow-x: auto; }
+.tc-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.tc-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); border-bottom: 1px solid var(--color-border-line); padding: 6px 8px; white-space: nowrap; }
+.tc-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); }
+.tc-table .tc-num { text-align: right; }
+.tc-table tr.tc-cur td { background: color-mix(in srgb, var(--color-warn) 10%, transparent); }
+.tc-details { margin-top: var(--cds-gap-lg); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.tc-details summary { cursor: pointer; }
+</style>
+
+<div class="tc" lang="es">
+  <header class="tc-head" id="resumen">
+    <h1 class="tc-title">Comparación entre temporadas 2024 · 2025 · 2026</h1>
+    <p class="tc-lead"><b data-draw="sigtotal" data-source="sig" data-field="Significativos" data-where="Parametro=Todos">—</b> de <b data-draw="evaltotal" data-source="sig" data-field="Evaluables" data-where="Parametro=Todos">—</b> comparaciones jugador–parámetro evaluables muestran una diferencia significativa entre temporadas en los puestos elegidos.</p>
+    <p class="tc-sub">Partidos del Top 12 (solapa Pond 2). Promedio por partido de los jugadores presentes en las tres temporadas, contando solo partidos en los que jugaron 60 minutos o más.</p>
+  </header>
+
+  <div class="tc-filters" id="filtros">
+    <div class="tc-fgroup" role="group" aria-label="Temporada">
+      <span class="tc-flabel">Temporada</span>
+      <button type="button" class="tc-chip" data-filter="temporadas" data-value="2024" aria-pressed="true"><span class="tc-sw" style="background: var(--tc-s2024)"></span>2024</button>
+      <button type="button" class="tc-chip" data-filter="temporadas" data-value="2025" aria-pressed="true"><span class="tc-sw" style="background: var(--tc-s2025)"></span>2025</button>
+      <button type="button" class="tc-chip" data-filter="temporadas" data-value="2026" aria-pressed="true"><span class="tc-sw" style="background: var(--tc-s2026)"></span>2026</button>
+      <button type="button" class="tc-chip tc-all" data-all="temporadas">Todas</button>
+    </div>
+    <div class="tc-fgroup" role="group" aria-label="Puesto">
+      <span class="tc-flabel">Puesto</span>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Pilar" aria-pressed="true">Pilar</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Hooker" aria-pressed="true">Hooker</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Segunda Linea" aria-pressed="true">Segunda Línea</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Tercera Linea" aria-pressed="true">Tercera Línea</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Medio Scrum" aria-pressed="true">Medio Scrum</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Apertura" aria-pressed="true">Apertura</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Centro" aria-pressed="true">Centro</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Wing" aria-pressed="true">Wing</button>
+      <button type="button" class="tc-chip" data-filter="puestos" data-value="Fullback" aria-pressed="true">Fullback</button>
+      <button type="button" class="tc-chip tc-all" data-all="puestos">Todos</button>
+    </div>
+    <div class="tc-fgroup">
+      <label class="tc-toggle"><input type="checkbox" id="solosig"> Solo jugadores con diferencia significativa</label>
+    </div>
+  </div>
+
+  <h2 class="tc-h2" id="parametros">Promedio del grupo por parámetro</h2>
+  <p class="tc-note">Promedio de los jugadores de los puestos elegidos en cada temporada. Tocá un parámetro para ver el detalle por jugador.</p>
+  <div class="tc-minis">
+    <div class="tc-card tc-mini" id="mini-explosivos" data-embeddable data-param="Esfuerzos explosivos" role="button" tabindex="0">
+      <h3>Esfuerzos explosivos</h3>
+      <p class="tc-mini-desc">Cantidad de esfuerzos explosivos por partido</p>
+      <p class="tc-badge">Jugadores con diferencia: <b data-draw="minibadge" data-param="Esfuerzos explosivos" data-source="sig" data-field="Significativos" data-where="Parametro=Esfuerzos explosivos">—</b></p>
+      <div class="tc-minichart" data-draw="minichart" data-param="Esfuerzos explosivos" data-source="resumen"></div>
+    </div>
+    <div class="tc-card tc-mini" id="mini-rhie" data-embeddable data-param="RHIE (bouts)" role="button" tabindex="0">
+      <h3>RHIE (bouts)</h3>
+      <p class="tc-mini-desc">Bloques de esfuerzos repetidos de alta intensidad</p>
+      <p class="tc-badge">Jugadores con diferencia: <b data-draw="minibadge" data-param="RHIE (bouts)" data-source="sig" data-field="Significativos" data-where="Parametro=RHIE (bouts)">—</b></p>
+      <div class="tc-minichart" data-draw="minichart" data-param="RHIE (bouts)" data-source="resumen"></div>
+    </div>
+    <div class="tc-card tc-mini" id="mini-big" data-embeddable data-param="BiG (s)" role="button" tabindex="0">
+      <h3>BiG (s)</h3>
+      <p class="tc-mini-desc">Segundos para volver al juego (menos es mejor)</p>
+      <p class="tc-badge">Jugadores con diferencia: <b data-draw="minibadge" data-param="BiG (s)" data-source="sig" data-field="Significativos" data-where="Parametro=BiG (s)">—</b></p>
+      <div class="tc-minichart" data-draw="minichart" data-param="BiG (s)" data-source="resumen"></div>
+    </div>
+    <div class="tc-card tc-mini" id="mini-hsr" data-embeddable data-param="HSR (m)" role="button" tabindex="0">
+      <h3>HSR (m)</h3>
+      <p class="tc-mini-desc">Metros recorridos a más de 5 m/s</p>
+      <p class="tc-badge">Jugadores con diferencia: <b data-draw="minibadge" data-param="HSR (m)" data-source="sig" data-field="Significativos" data-where="Parametro=HSR (m)">—</b></p>
+      <div class="tc-minichart" data-draw="minichart" data-param="HSR (m)" data-source="resumen"></div>
+    </div>
+    <div class="tc-card tc-mini" id="mini-contactos" data-embeddable data-param="Contactos" role="button" tabindex="0">
+      <h3>Contactos</h3>
+      <p class="tc-mini-desc">Contactos por partido</p>
+      <p class="tc-badge">Jugadores con diferencia: <b data-draw="minibadge" data-param="Contactos" data-source="sig" data-field="Significativos" data-where="Parametro=Contactos">—</b></p>
+      <div class="tc-minichart" data-draw="minichart" data-param="Contactos" data-source="resumen"></div>
+    </div>
+  </div>
+
+  <section class="tc-card tc-detail" id="detalle" data-embeddable>
+    <div class="tc-dhead">
+      <h2 class="tc-h2">Detalle por jugador: <span data-draw="paramname">—</span></h2>
+    </div>
+    <div class="tc-params" role="group" aria-label="Parámetro">
+      <button type="button" class="tc-chip" data-filter="param" data-value="Esfuerzos explosivos" aria-pressed="true">Esfuerzos explosivos</button>
+      <button type="button" class="tc-chip" data-filter="param" data-value="RHIE (bouts)" aria-pressed="false">RHIE (bouts)</button>
+      <button type="button" class="tc-chip" data-filter="param" data-value="BiG (s)" aria-pressed="false">BiG (s)</button>
+      <button type="button" class="tc-chip" data-filter="param" data-value="HSR (m)" aria-pressed="false">HSR (m)</button>
+      <button type="button" class="tc-chip" data-filter="param" data-value="Contactos" aria-pressed="false">Contactos</button>
+    </div>
+    <div class="tc-legend">
+      <span data-season="2024"><span class="tc-sw" style="background: var(--tc-s2024)"></span>2024</span>
+      <span data-season="2025"><span class="tc-sw" style="background: var(--tc-s2025)"></span>2025</span>
+      <span data-season="2026"><span class="tc-sw" style="background: var(--tc-s2026)"></span>2026</span>
+      <span><span class="tc-star">★</span> diferencia significativa entre temporadas (q &lt; 0,05)</span>
+    </div>
+    <div class="tc-plot" data-draw="detalle" data-source="jugadores"></div>
+  </section>
+
+  <section class="tc-card" id="significativos" data-embeddable>
+    <h2 class="tc-h2">Diferencias significativas</h2>
+    <p class="tc-note">Todas las combinaciones jugador–parámetro con diferencia significativa, en los puestos elegidos. Las del parámetro en detalle van resaltadas.</p>
+    <div class="tc-tablewrap">
+      <table class="tc-table" data-source="jugadores" data-row-key="Jugador,Parametro">
+        <thead><tr>
+          <th data-field="Jugador">Jugador</th>
+          <th data-field="Puesto">Puesto</th>
+          <th data-field="Parametro">Parámetro</th>
+          <th data-field="Promedio_2024" class="tc-num">2024</th>
+          <th data-field="Promedio_2025" class="tc-num">2025</th>
+          <th data-field="Promedio_2026" class="tc-num">2026</th>
+          <th data-field="q_ajustado" class="tc-num">q ajustado</th>
+          <th data-field="Anios_distintos">Años distintos</th>
+        </tr></thead>
+        <tbody data-draw="tabla"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="tc-details">
+    <summary>Cómo se calcula la significancia</summary>
+    <p>Cada valor es el promedio de los partidos de 60 minutos o más de esa temporada. La diferencia entre temporadas se evalúa por jugador con Kruskal-Wallis y se ajusta entre los parámetros evaluables de cada jugador con Benjamini-Hochberg: es significativa si q &lt; 0,05. Hace falta un mínimo de 3 partidos por temporada; si no, figura como “No evaluable”.</p>
+    <p>“Años distintos” sale de comparaciones Mann-Whitney con ajuste de Holm y puede quedar vacío aunque haya diferencia global. La prueba usa siempre las tres temporadas: el filtro de temporada solo cambia lo que se muestra. El promedio del grupo es el promedio simple de los promedios de cada jugador. El puesto de cada jugador es el que más repitió en esos partidos. La temporada de cada partido sale del año de su fecha.</p>
+  </details>
+</div>
+
+<script>
+(function () {
+  const SEASONS = ['2024', '2025', '2026'];
+  const PARAMS = ['Esfuerzos explosivos', 'RHIE (bouts)', 'BiG (s)', 'HSR (m)', 'Contactos'];
+  const PUESTOS = ['Pilar', 'Hooker', 'Segunda Linea', 'Tercera Linea', 'Medio Scrum', 'Apertura', 'Centro', 'Wing', 'Fullback'];
+
+  document.querySelectorAll('.tc').forEach((r) => {
+    SEASONS.forEach((s, i) => r.style.setProperty('--tc-s' + s, dash.colors[i]));
+  });
+
+  function list(v, all) {
+    if (!Array.isArray(v)) return all.slice();
+    const out = all.filter((x) => v.map(String).includes(x));
+    return out.length ? out : all.slice();
+  }
+  window.tcState = function () {
+    const p = dash.params();
+    return {
+      temporadas: list(p.temporadas, SEASONS),
+      puestos: list(p.puestos, PUESTOS),
+      param: PARAMS.includes(p.param) ? p.param : PARAMS[0],
+      solosig: p.solosig === true,
+    };
+  };
+
+  dash.calc('resumen', {
+    inputs: ['jugadores'],
+    title: 'Promedio del grupo por temporada',
+    description: 'Promedio simple de los promedios de cada jugador, por parámetro y temporada, en los puestos elegidos.',
+    fn: (jugadores) => {
+      const p = dash.params();
+      const pu = Array.isArray(p.puestos) && p.puestos.length ? p.puestos : null;
+      const rows = [];
+      ['Esfuerzos explosivos', 'RHIE (bouts)', 'BiG (s)', 'HSR (m)', 'Contactos'].forEach((par) => {
+        ['2024', '2025', '2026'].forEach((t) => {
+          const v = jugadores
+            .filter((r) => r.Parametro === par && (!pu || pu.includes(r.Puesto)))
+            .map((r) => Number(r['Promedio_' + t]))
+            .filter((x) => Number.isFinite(x));
+          rows.push({
+            Parametro: par,
+            Temporada: t,
+            Promedio: v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100 : null,
+            Jugadores: v.length,
+          });
+        });
+      });
+      return rows;
+    },
+  });
+
+  dash.calc('sig', {
+    inputs: ['jugadores'],
+    title: 'Diferencias significativas por parámetro',
+    description: 'Cuántas combinaciones jugador–parámetro tienen diferencia significativa y cuántas son evaluables, en los puestos elegidos.',
+    fn: (jugadores) => {
+      const p = dash.params();
+      const pu = Array.isArray(p.puestos) && p.puestos.length ? p.puestos : null;
+      const sel = jugadores.filter((r) => !pu || pu.includes(r.Puesto));
+      return ['Esfuerzos explosivos', 'RHIE (bouts)', 'BiG (s)', 'HSR (m)', 'Contactos', 'Todos'].map((par) => {
+        const s = par === 'Todos' ? sel : sel.filter((r) => r.Parametro === par);
+        return {
+          Parametro: par,
+          Significativos: s.filter((r) => r.Diferencia === 'Sí').length,
+          Evaluables: s.filter((r) => r.Diferencia !== 'No evaluable').length,
+          Jugadores: new Set(s.map((r) => r.Jugador)).size,
+        };
+      });
+    },
+  });
+
+  // Controls: listen and set state
+  function toggle(name, value, all) {
+    const st = window.tcState();
+    const cur = st[name];
+    let next = cur.includes(value) ? cur.filter((x) => x !== value) : cur.concat(value);
+    if (!next.length) return;
+    next = all.filter((x) => next.includes(x));
+    dash.setParams({ [name]: next });
+  }
+  document.querySelectorAll('.tc-chip[data-filter]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const f = b.dataset.filter, v = b.dataset.value;
+      if (f === 'param') dash.setParams({ param: v });
+      else toggle(f, v, f === 'temporadas' ? SEASONS : PUESTOS);
+    });
+  });
+  document.querySelectorAll('.tc-chip[data-all]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const f = b.dataset.all;
+      dash.setParams({ [f]: (f === 'temporadas' ? SEASONS : PUESTOS).slice() });
+    });
+  });
+  document.querySelectorAll('#solosig').forEach((c) => {
+    c.addEventListener('change', () => dash.setParams({ solosig: c.checked }));
+  });
+  document.querySelectorAll('.tc-mini').forEach((m) => {
+    const go = () => {
+      dash.setParams({ param: m.dataset.param });
+      document.querySelectorAll('#detalle').forEach((d) => d.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
+    m.addEventListener('click', go);
+    m.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+
+  dash.onData(() => {
+    const st = window.tcState();
+    document.querySelectorAll('.tc-chip[data-filter]').forEach((b) => {
+      const f = b.dataset.filter, v = b.dataset.value;
+      const on = f === 'param' ? st.param === v : st[f].includes(v);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('#solosig').forEach((c) => { c.checked = st.solosig; });
+    document.querySelectorAll('.tc-mini').forEach((m) => m.classList.toggle('tc-on', m.dataset.param === st.param));
+    document.querySelectorAll('.tc-legend [data-season]').forEach((s) => { s.hidden = !st.temporadas.includes(s.dataset.season); });
+  });
+})();
+</script>
+
+<script>
+(function () {
+  const SEASONS = ['2024', '2025', '2026'];
+  const PUESTOS = ['Pilar', 'Hooker', 'Segunda Linea', 'Tercera Linea', 'Medio Scrum', 'Apertura', 'Centro', 'Wing', 'Fullback'];
+  const PUESTO_LABEL = { 'Segunda Linea': 'Segunda Línea', 'Tercera Linea': 'Tercera Línea' };
+  const loc = d3.formatLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['$', ''] });
+  const fmtFor = (par) => loc.format(par === 'BiG (s)' ? ',.2f' : ',.1f');
+  const fmtQ = loc.format('.3f');
+  const color = (s) => dash.colors[SEASONS.indexOf(s)];
+  const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const where = (o) => Object.entries(o).map(([k, v]) => k + '=' + String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D')).join('&');
+
+  function unskel(el, d) { if (d.status !== 'loading') el.classList.remove('dash-skeleton'); }
+
+  function makeTip(el) {
+    const t = document.createElement('div');
+    t.className = 'tc-tip';
+    t.hidden = true;
+    return {
+      node: t,
+      show(evt, lines) {
+        t.replaceChildren(...lines.map((l, i) => { const d = document.createElement('div'); d.textContent = l; if (i === 0) d.className = 'tc-tip-h'; return d; }));
+        t.hidden = false;
+        const r = el.getBoundingClientRect();
+        let x = evt.clientX - r.left + 14, y = evt.clientY - r.top + 14;
+        const w = t.offsetWidth;
+        if (x + w > el.clientWidth) x = Math.max(0, evt.clientX - r.left - w - 14);
+        t.style.left = x + 'px';
+        t.style.top = y + 'px';
+      },
+      hide() { t.hidden = true; },
+    };
+  }
+
+  function failMsg(el, text) {
+    const p = document.createElement('p');
+    p.className = 'tc-empty';
+    p.textContent = text;
+    el.replaceChildren(p);
+  }
+
+  dash.draw('sigtotal', (el) => {
+    const d = dash.data('sig');
+    const r = d.status === 'ok' && d.data ? d.data.find((x) => x.Parametro === 'Todos') : null;
+    el.textContent = r ? String(r.Significativos) : '—';
+  });
+  dash.draw('evaltotal', (el) => {
+    const d = dash.data('sig');
+    const r = d.status === 'ok' && d.data ? d.data.find((x) => x.Parametro === 'Todos') : null;
+    el.textContent = r ? String(r.Evaluables) : '—';
+  });
+  dash.draw('paramname', (el) => { el.textContent = window.tcState().param; });
+
+  dash.draw('minibadge', (el) => {
+    const d = dash.data('sig');
+    const r = d.status === 'ok' && d.data ? d.data.find((x) => x.Parametro === el.dataset.param) : null;
+    el.textContent = r ? String(r.Significativos) : '—';
+    const p = el.parentElement;
+    if (p) p.classList.toggle('tc-hot', !!(r && r.Significativos > 0));
+  });
+
+  dash.draw('minichart', (el) => {
+    const d = dash.data('resumen');
+    unskel(el, d);
+    if (d.status === 'error') return failMsg(el, 'No se pudo cargar este gráfico.');
+    if (d.status !== 'ok' || !d.data) { el.replaceChildren(); return; }
+    const par = el.dataset.param;
+    const st = window.tcState();
+    const rows = d.data.filter((r) => r.Parametro === par && st.temporadas.includes(r.Temporada) && r.Promedio !== null);
+    const fmt = fmtFor(par);
+    const W = Math.max(140, el.clientWidth), H = 130;
+    const m = { t: 22, r: 22, b: 22, l: 22 };
+    const x = d3.scalePoint().domain(st.temporadas).range([m.l, W - m.r]).padding(st.temporadas.length === 1 ? 0.5 : 0.15);
+    const all = d.data.filter((r) => r.Parametro === par && r.Promedio !== null).map((r) => r.Promedio);
+    const lo = d3.min(all), hi = d3.max(all);
+    const pad = (hi - lo) * 0.25 || Math.abs(hi) * 0.1 || 1;
+    const y = d3.scaleLinear().domain([lo - pad, hi + pad]).range([H - m.b, m.t]);
+    const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', par + ': promedio del grupo por temporada, ' + rows.map((r) => r.Temporada + ' ' + fmt(r.Promedio)).join(', '));
+    svg.append('line').attr('x1', m.l - 10).attr('x2', W - m.r + 10).attr('y1', H - m.b).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-grid)');
+    const tip = makeTip(el);
+    svg.append('path').datum(rows)
+      .attr('d', d3.line().x((r) => x(r.Temporada)).y((r) => y(r.Promedio)))
+      .style('fill', 'none').style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
+    const g = svg.append('g').selectAll('g').data(rows).join('g');
+    g.append('circle').attr('cx', (r) => x(r.Temporada)).attr('cy', (r) => y(r.Promedio)).attr('r', 5)
+      .style('fill', (r) => color(r.Temporada)).style('stroke', 'var(--color-panel)').style('stroke-width', 2)
+      .attr('data-source', 'resumen').attr('data-field', 'Promedio')
+      .attr('data-where', (r) => where({ Parametro: r.Parametro, Temporada: r.Temporada }));
+    g.append('text').attr('class', 'tc-val').attr('text-anchor', 'middle')
+      .attr('x', (r) => x(r.Temporada)).attr('y', (r) => y(r.Promedio) - 10)
+      .attr('data-source', 'resumen').attr('data-field', 'Promedio')
+      .attr('data-where', (r) => where({ Parametro: r.Parametro, Temporada: r.Temporada }))
+      .text((r) => fmt(r.Promedio));
+    g.append('text').attr('class', 'tc-tick').attr('text-anchor', 'middle')
+      .attr('x', (r) => x(r.Temporada)).attr('y', H - 6).text((r) => r.Temporada);
+    const step = st.temporadas.length > 1 ? x.step() : W;
+    g.append('rect').attr('x', (r) => x(r.Temporada) - step / 2).attr('width', step).attr('y', 0).attr('height', H)
+      .style('fill', 'transparent')
+      .on('mousemove', (evt, r) => tip.show(evt, [par + ' · ' + r.Temporada, 'Promedio del grupo: ' + fmt(r.Promedio), r.Jugadores + ' jugadores']))
+      .on('mouseleave', () => tip.hide());
+    el.replaceChildren(svg.node(), tip.node);
+  });
+
+  dash.draw('detalle', (el) => {
+    const d = dash.data('jugadores');
+    unskel(el, d);
+    if (d.status === 'error') return failMsg(el, 'No se pudieron cargar los datos de los jugadores.');
+    if (d.status !== 'ok') { el.replaceChildren(); return; }
+    const st = window.tcState();
+    const par = st.param;
+    const fmt = fmtFor(par);
+    let rows = d.data.filter((r) => r.Parametro === par && st.puestos.includes(r.Puesto));
+    if (st.solosig) rows = rows.filter((r) => r.Diferencia === 'Sí');
+    rows.sort((a, b) => (PUESTOS.indexOf(a.Puesto) - PUESTOS.indexOf(b.Puesto)) || a.Jugador.localeCompare(b.Jugador));
+    if (!rows.length) return failMsg(el, 'Ningún jugador cumple estos filtros.');
+
+    const W = Math.max(300, el.clientWidth);
+    const narrow = W < 620;
+    const rowH = 34;
+    const svg = d3.create('svg').attr('width', W).attr('role', 'img')
+      .attr('aria-label', par + ' por jugador y temporada; los jugadores con diferencia significativa van marcados con estrella.');
+    // measure labels
+    const meas = svg.append('g');
+    el.appendChild(svg.node());
+    let labW = 0;
+    rows.forEach((r) => {
+      const t = meas.append('text').attr('class', 'tc-name tc-sig').text('★ ' + r.Jugador);
+      labW = Math.max(labW, t.node().getComputedTextLength());
+      if (!narrow) {
+        const t2 = meas.append('text').attr('class', 'tc-pos').text(PUESTO_LABEL[r.Puesto] || r.Puesto);
+        labW = Math.max(labW, t2.node().getComputedTextLength());
+      }
+    });
+    let resW = 0;
+    if (!narrow) {
+      rows.forEach((r) => {
+        const t = meas.append('text').attr('class', 'tc-res tc-sig').text(resText(r));
+        resW = Math.max(resW, t.node().getComputedTextLength());
+      });
+    }
+    meas.remove();
+    svg.node().remove();
+    labW = Math.min(Math.ceil(labW) + 12, W * 0.45);
+    resW = narrow ? 0 : Math.ceil(resW) + 16;
+
+    const m = { t: 26, r: 14 + resW, b: 8, l: labW };
+    const H = m.t + rows.length * rowH + m.b;
+    svg.attr('height', H);
+    const vals = [];
+    rows.forEach((r) => st.temporadas.forEach((s) => { const v = num(r['Promedio_' + s]); if (v !== null) vals.push(v); }));
+    const ext = d3.extent(vals);
+    const pad = (ext[1] - ext[0]) * 0.08 || 1;
+    const x = d3.scaleLinear().domain([Math.max(0, ext[0] - pad), ext[1] + pad]).nice().range([m.l + 8, W - m.r]);
+    const ticks = Math.max(2, Math.floor((W - m.l - m.r) / 90));
+    svg.append('g').attr('class', 'tc-grid').attr('transform', `translate(0,${m.t})`)
+      .call(d3.axisTop(x).ticks(ticks).tickSize(-(rows.length * rowH)).tickFormat(''));
+    svg.append('g').attr('class', 'tc-axis').attr('transform', `translate(0,${m.t})`)
+      .call(d3.axisTop(x).ticks(ticks).tickFormat(loc.format(x.domain()[1] - x.domain()[0] > 20 ? ',.0f' : ',.1f')).tickSizeOuter(0))
+      .call((g) => g.select('.domain').remove());
+
+    const tip = makeTip(el);
+    const rowG = svg.append('g').selectAll('g').data(rows).join('g')
+      .attr('transform', (r, i) => `translate(0,${m.t + i * rowH})`);
+    rowG.filter((r) => r.Diferencia === 'Sí').append('rect')
+      .attr('x', 0).attr('width', W).attr('height', rowH - 2).attr('y', 1).attr('rx', 4)
+      .style('fill', 'var(--color-warn)').style('opacity', 0.12);
+    const nm = rowG.append('text').attr('class', (r) => 'tc-name' + (r.Diferencia === 'Sí' ? ' tc-sig' : ''))
+      .attr('x', 6).attr('y', narrow ? rowH / 2 + 4 : rowH / 2 - 1);
+    nm.filter((r) => r.Diferencia === 'Sí').append('tspan').attr('class', 'tc-star').style('fill', 'var(--color-warn)').text('★ ');
+    nm.append('tspan').text((r) => r.Jugador);
+    if (!narrow) {
+      rowG.append('text').attr('class', 'tc-pos').attr('x', 6).attr('y', rowH / 2 + 12).text((r) => PUESTO_LABEL[r.Puesto] || r.Puesto);
+      rowG.append('text').attr('class', (r) => 'tc-res' + (r.Diferencia === 'Sí' ? ' tc-sig' : ''))
+        .attr('x', W - m.r + 12).attr('y', rowH / 2 + 4).text((r) => resText(r))
+        .attr('data-source', 'jugadores').attr('data-field', 'Diferencia')
+        .attr('data-where', (r) => where({ Jugador: r.Jugador, Parametro: r.Parametro }));
+    }
+    rowG.append('line')
+      .attr('x1', (r) => x(d3.min(st.temporadas, (s) => num(r['Promedio_' + s]))))
+      .attr('x2', (r) => x(d3.max(st.temporadas, (s) => num(r['Promedio_' + s]))))
+      .attr('y1', rowH / 2).attr('y2', rowH / 2)
+      .style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
+    st.temporadas.forEach((s) => {
+      const pts = rowG.filter((r) => num(r['Promedio_' + s]) !== null);
+      pts.append('circle')
+        .attr('cx', (r) => x(num(r['Promedio_' + s]))).attr('cy', rowH / 2).attr('r', 6)
+        .style('fill', color(s)).style('stroke', 'var(--color-panel)').style('stroke-width', 2)
+        .attr('data-source', 'jugadores').attr('data-field', 'Promedio_' + s)
+        .attr('data-where', (r) => where({ Jugador: r.Jugador, Parametro: r.Parametro }));
+    });
+    st.temporadas.forEach((s) => {
+      rowG.filter((r) => num(r['Promedio_' + s]) !== null).append('circle')
+        .attr('cx', (r) => x(num(r['Promedio_' + s]))).attr('cy', rowH / 2).attr('r', 12)
+        .style('fill', 'transparent').style('cursor', 'default')
+        .on('mousemove', (evt, r) => {
+          const lines = [r.Jugador + ' · ' + s, par + ': ' + fmt(num(r['Promedio_' + s])), num(r['n_' + s]) + ' partidos'];
+          const others = st.temporadas.filter((o) => o !== s && num(r['Promedio_' + o]) !== null)
+            .map((o) => o + ': ' + fmt(num(r['Promedio_' + o])));
+          if (others.length) lines.push(others.join(' · '));
+          lines.push(resText(r));
+          tip.show(evt, lines);
+        })
+        .on('mouseleave', () => tip.hide());
+    });
+    el.replaceChildren(svg.node(), tip.node);
+  });
+
+  function resText(r) {
+    if (r.Diferencia === 'Sí') return r.Anios_distintos ? 'Distintos: ' + r.Anios_distintos : 'Diferencia global';
+    if (r.Diferencia === 'No evaluable') return 'No evaluable';
+    return 'Sin diferencia';
+  }
+
+  dash.draw('tabla', (el) => {
+    const d = dash.data('jugadores');
+    const st = window.tcState();
+    const cell = (tr, text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); };
+    if (d.status !== 'ok') {
+      if (d.status === 'error') { const tr = document.createElement('tr'); cell(tr, 'No se pudieron cargar los datos.'); tr.firstChild.colSpan = 8; el.replaceChildren(tr); }
+      else el.replaceChildren();
+      return;
+    }
+    const PARAMS = ['Esfuerzos explosivos', 'RHIE (bouts)', 'BiG (s)', 'HSR (m)', 'Contactos'];
+    const rows = d.data.filter((r) => r.Diferencia === 'Sí' && st.puestos.includes(r.Puesto))
+      .sort((a, b) => (PARAMS.indexOf(a.Parametro) - PARAMS.indexOf(b.Parametro)) || (num(a.q_ajustado) - num(b.q_ajustado)));
+    if (!rows.length) {
+      const tr = document.createElement('tr'); cell(tr, 'Ninguna diferencia significativa con estos filtros.'); tr.firstChild.colSpan = 8; el.replaceChildren(tr); return;
+    }
+    el.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      if (r.Parametro === st.param) tr.className = 'tc-cur';
+      const fmt = fmtFor(r.Parametro);
+      cell(tr, r.Jugador);
+      cell(tr, r.Puesto);
+      cell(tr, r.Parametro);
+      SEASONS.forEach((s) => cell(tr, num(r['Promedio_' + s]) === null ? '—' : fmt(num(r['Promedio_' + s])), 'tc-num'));
+      cell(tr, fmtQ(num(r.q_ajustado)), 'tc-num');
+      cell(tr, r.Anios_distintos || 'Global');
+      return tr;
+    }));
+  });
+})();
+</script>
+
+<p class="tc-foot">Datos: Top 12 Sesión 2, solapa Pond 2, partidos de 60 minutos o más.</p>
+</div>
+</body>
+</html>
